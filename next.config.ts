@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { RAPPORT_ENDPOINTS, reportOnlyCsp, skarpCsp } from "./lib/csp";
 
 /**
  * 301/308-redirects från gamla Framer-URL:er → nya sökvägar.
@@ -25,7 +26,34 @@ const OMDIRIGERINGAR: { from: string; to: string }[] = [
   { from: "/hemleverans", to: "/" },
 ];
 
+// Header-namnen som konstanter: när flera poster i headers() matchar samma
+// sökväg skriver den SENARE över den tidigare — men bara vid exakt samma
+// stavning av nyckeln (annars skickas båda).
+const CSP = "Content-Security-Policy";
+const CSP_RAPPORT = "Content-Security-Policy-Report-Only";
+
+/** Säkerhetsheaders för alla svar. CSP:n byggs i lib/csp.ts. */
+const SAKERHETSHEADERS = [
+  // HTTPS i 2 år. `includeSubDomains` gäller underdomäner till värden som
+  // svarar (www.…). Inte `preload` — det skrivs in i webbläsarnas inbyggda
+  // listor för HELA domänen och är svårt att backa ur.
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // Inget på sajten, i Nextlease-widgeten eller kart-iframen använder dessa.
+  // (Kamera via <input type="file" capture> påverkas inte — den går via OS:et.)
+  {
+    key: "Permissions-Policy",
+    value:
+      "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), midi=(), browsing-topics=()",
+  },
+  // Äldre webbläsare; nyare följer CSP:ns frame-ancestors.
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Reporting-Endpoints", value: RAPPORT_ENDPOINTS },
+];
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   // Lead-formulären bifogar bilder (komprimeras klient-side först). Höj gränsen
   // från default 1MB. OBS: Vercel kapar en Server Action-request vid 4,5 MB på
   // plattformsnivå oavsett detta värde — så vi budgeterar bilderna under det
@@ -55,6 +83,27 @@ const nextConfig: NextConfig = {
     // AI-/sökmotor-faktasida servad på /llms.html (matchar branschpraxis) men
     // implementerad som /llms-routen.
     return [{ source: "/llms.html", destination: "/llms" }];
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          ...SAKERHETSHEADERS,
+          { key: CSP, value: skarpCsp("bas") },
+          { key: CSP_RAPPORT, value: reportOnlyCsp("bas") },
+        ],
+      },
+      // Widgetens iframe-dokument. Måste ligga EFTER bas-posten så att dess
+      // CSP-värden vinner.
+      {
+        source: "/nextlease-embed",
+        headers: [
+          { key: CSP, value: skarpCsp("widget") },
+          { key: CSP_RAPPORT, value: reportOnlyCsp("widget") },
+        ],
+      },
+    ];
   },
 };
 
