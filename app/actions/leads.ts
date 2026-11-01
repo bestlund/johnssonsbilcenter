@@ -21,11 +21,14 @@ const FEL_RATE =
 const FEL_BELASTNING =
   "Vi tar just nu emot ovanligt många förfrågningar. Försök igen om en stund, eller ring oss på 073-302 90 19.";
 
-/** Svaret till bots (honeypot/tidsfälla) — ser ut som ett lyckat inskick. */
-const TYST_KVITTO: LeadState = {
+/**
+ * Svaret vid lyckat inskick. Bots (honeypot/tidsfälla) får exakt samma svar,
+ * så att de inte kan se att de blockerats.
+ */
+const KVITTO: LeadState = {
   ok: true,
   fel: {},
-  meddelande: "Tack! Vi hör av oss snart.",
+  meddelande: "Tack! Vi har tagit emot din förfrågan och återkommer så snart vi kan.",
 };
 
 /**
@@ -49,10 +52,10 @@ export async function skickaLeadAction(
 
   // Honeypot: dolt fält som bara bots fyller i. Kvittera som "ok" utan att
   // skicka så att boten inte får veta att den blockerats.
-  if (String(formData.get("webbplats") ?? "").trim()) return TYST_KVITTO;
+  if (String(formData.get("webbplats") ?? "").trim()) return KVITTO;
 
   // Min-ifyllnadstid: misstänkt snabb submit = bot. Kvittera tyst som honeypot.
-  if (forSnabb(formData.get("dt"))) return TYST_KVITTO;
+  if (forSnabb(formData.get("dt"))) return KVITTO;
 
   const tolkat = tolkaLead(formData);
   if (!tolkat.ok) {
@@ -70,8 +73,9 @@ export async function skickaLeadAction(
   }
 
   // Globalt mejltak per instans — skyddar Resend-kvoten mot distribuerad spam.
+  // console.error: nås taket blockeras även riktiga kunder → ska synas i loggen.
   if (mejltakNatt()) {
-    console.warn("Lead blockerad: instansens mejltak är nått.");
+    console.error("Lead blockerad: instansens mejltak är nått (möjlig spamvåg).");
     return { ok: false, fel: {}, meddelande: FEL_BELASTNING };
   }
 
@@ -96,9 +100,5 @@ export async function skickaLeadAction(
     return { ok: false, fel: {}, meddelande: FEL_ALLMANT };
   }
 
-  return {
-    ok: true,
-    fel: {},
-    meddelande: "Tack! Vi har tagit emot din förfrågan och återkommer så snart vi kan.",
-  };
+  return KVITTO;
 }

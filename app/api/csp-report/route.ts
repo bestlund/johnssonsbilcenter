@@ -4,7 +4,7 @@ import { klientIp, skapaBegransare } from "@/lib/ratelimit";
  * Tar emot CSP-överträdelser från Report-Only-policyn (lib/csp.ts) och loggar
  * en kompakt rad per överträdelse med `console.warn("[csp]", …)` → syns i
  * Vercel-loggarna. Endpointen är publik, så:
- *  - bara rapport-content-types och max 16 KB body,
+ *  - bara rapport-content-types och max 256 KB body,
  *  - rate limit per IP och globalt per instans, plus högst några loggrader
  *    per unik överträdelse (mot loggflod),
  *  - fälten trunkeras och rensas från kontrolltecken (logginjektion), och
@@ -13,7 +13,11 @@ import { klientIp, skapaBegransare } from "@/lib/ratelimit";
  *  - svaret är alltid ett tomt 204, så avsändaren inte lär sig något.
  */
 
-const MAX_BYTES = 16 * 1024;
+// Chromium skickar report-to-rapporter i klump (en POST per minut med många
+// rapporter, var och en med hela policyn, ~2 KB). En för liten gräns slänger
+// hela klumpen — och loggen blir tyst just när allowlisten har flest luckor.
+// Rate limits + högst 20 tolkade / 5 loggade per anrop håller kostnaden nere.
+const MAX_BYTES = 256 * 1024;
 /** Max loggade överträdelser per anrop (report-to skickar flera i klump). */
 const MAX_PER_ANROP = 5;
 const TYPER = [

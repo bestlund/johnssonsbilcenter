@@ -1,4 +1,5 @@
 import "server-only";
+import { domainToASCII } from "node:url";
 import { z } from "zod";
 import type { Lead } from "./leads";
 import {
@@ -25,8 +26,17 @@ import {
 type Regel = (v: string) => string | null;
 
 const FEL_OGILTIGT = "Ogiltigt värde.";
+const FEL_FOR_LANG = "Texten är för lång.";
 const FEL_EPOST = "Ange en giltig e-postadress.";
 const FEL_SAMTYCKE = "Du behöver godkänna att vi sparar dina uppgifter.";
+
+/**
+ * Tak för rådata innan tvätten (regex) körs — annars kan ett fält på flera MB
+ * (upp till bodySizeLimit) bränna CPU innan längdreglerna ens kommer till tals.
+ * Rymmer 4000 tecken fritext även om varje radbrytning skickas som \r\n.
+ * Formulären har maxLength, så en människa når aldrig hit.
+ */
+const MAX_RADATA = 10_000;
 
 /** Fälten som läses ur FormData. Övriga (dt, webbplats, bilder, Next-interna) ignoreras här. */
 const FALT = [
@@ -51,17 +61,20 @@ const siffror = (v: string) => v.replace(/\D/g, "");
  * högst ett felmeddelande — det formulären är byggda för.
  */
 function falt(tvatt: (v: string) => string, ...regler: Regel[]) {
-  return z.string({ error: FEL_OGILTIGT }).transform((radata, ctx) => {
-    const v = tvatt(radata);
-    for (const regel of regler) {
-      const fel = regel(v);
-      if (fel) {
-        ctx.addIssue({ code: "custom", message: fel });
-        return z.NEVER;
+  return z
+    .string({ error: FEL_OGILTIGT })
+    .max(MAX_RADATA, { error: FEL_FOR_LANG })
+    .transform((radata, ctx) => {
+      const v = tvatt(radata);
+      for (const regel of regler) {
+        const fel = regel(v);
+        if (fel) {
+          ctx.addIssue({ code: "custom", message: fel });
+          return z.NEVER;
+        }
       }
-    }
-    return v;
-  });
+      return v;
+    });
 }
 
 /** Regel som bara körs när fältet är ifyllt (valfria fält). */
@@ -73,8 +86,27 @@ const valfri =
 /** zod:s praktiska e-postregex — stoppar listor, visningsnamn och kommatecken (reply_to). */
 const striktEpost: Regel = (v) => (z.regexes.email.test(v) ? null : FEL_EPOST);
 
+/**
+ * E-post: som enradstext, men en domän med å/ä/ö (IDN) skrivs om till punycode
+ * (kalle@åkeri.se → kalle@xn--keri-poa.se). Chromium skickar redan punycode,
+ * Firefox/Safari skickar Unicode — utan detta underkändes de av regexen ovan.
+ * Punycode-formen fungerar dessutom som reply_to hos alla mejlservrar.
+ */
+function tvattaEpost(v: string): string {
+  const e = tvattaRad(v);
+  const at = e.lastIndexOf("@");
+  const doman = e.slice(at + 1);
+  const arIdn =
+    at > 0 &&
+    /^[\p{L}\p{M}\p{N}.-]+$/u.test(doman) &&
+    !/^[A-Za-z0-9.-]+$/.test(doman);
+  if (!arIdn) return e;
+  const ascii = domainToASCII(doman);
+  return ascii ? `${e.slice(0, at)}@${ascii}` : e;
+}
+
 const telefon = falt(tvattaRad, valideraTelefon);
-const valfriEpost = falt(tvattaRad, valfri(valideraEpost), valfri(striktEpost));
+const valfriEpost = falt(tvattaEpost, valfri(valideraEpost), valfri(striktEpost));
 const meddelande = falt(tvattaText, (v) =>
   valideraLangd(v, MAXLANGD.fritext, "Meddelandet"),
 );
@@ -89,7 +121,7 @@ const schema = z.discriminatedUnion("formtyp", [
       (v) => valideraLangd(v, MAXLANGD.namn, "Förnamnet"),
     ),
     telefon,
-    epost: falt(tvattaRad, valideraEpost, striktEpost),
+    epost: falt(tvattaEpost, valideraEpost, striktEpost),
     arende: falt(
       tvattaText,
       (v) => valideraObligatorisk(v, "ditt ärende"),

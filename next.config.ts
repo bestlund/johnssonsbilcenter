@@ -64,12 +64,18 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
+    // Så snävt som möjligt: varje mönster gör /_next/image till en öppen
+    // bildskalare för de URL:erna (kostar optimeringskvot på Vercel).
     remotePatterns: [
       // Fordonsbilder från Nextlease CDN. Övriga bilder ligger lokalt
       // i /public/bilder — Framer-beroendet är avvecklat.
-      { protocol: "https", hostname: "dattd4s4rdse4.cloudfront.net" },
-      // Google-recensenternas avatarer (Places API).
-      { protocol: "https", hostname: "lh3.googleusercontent.com" },
+      {
+        protocol: "https",
+        hostname: "dattd4s4rdse4.cloudfront.net",
+        pathname: "/Vehicles/**",
+      },
+      // Google-avatarerna behöver inget mönster: de renderas `unoptimized`
+      // (GoogleOmdomeBadge) och går aldrig via /_next/image.
     ],
   },
   async redirects() {
