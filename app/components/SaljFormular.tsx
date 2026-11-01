@@ -1,6 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import { skickaLeadAction } from "@/app/actions/leads";
 import { TOM_LEADSTATE } from "@/lib/leadstate";
@@ -49,7 +55,9 @@ export default function SaljFormular({
     // komprimerar + strippar EXIF + bifogar; false = för stora, felet visas i UI
     if (!(await bild.bifogaTill(fd))) return;
     fd.set("dt", String(Date.now() - t0.current));
-    return action(fd);
+    // Efter en await har vi lämnat formulärets transition → starta en ny,
+    // annars varnar React och `pending` uppdateras inte.
+    startTransition(() => action(fd));
   };
   const upp =
     (falt: keyof typeof v, tvatta?: (s: string) => string) =>

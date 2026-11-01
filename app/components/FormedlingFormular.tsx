@@ -1,6 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { skickaLeadAction } from "@/app/actions/leads";
 import { TOM_LEADSTATE } from "@/lib/leadstate";
 import {
@@ -30,7 +36,9 @@ export default function FormedlingFormular() {
     // komprimerar + strippar EXIF + bifogar; false = för stora, felet visas i UI
     if (!(await bild.bifogaTill(fd))) return;
     fd.set("dt", String(Date.now() - start.current));
-    return action(fd);
+    // Efter en await har vi lämnat formulärets transition → starta en ny,
+    // annars varnar React och `pending` uppdateras inte.
+    startTransition(() => action(fd));
   };
   const [v, setV] = useState({
     regnr: "",
