@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { skickaLeadAction } from "@/app/actions/leads";
 import { TOM_LEADSTATE } from "@/lib/leadstate";
@@ -8,6 +8,7 @@ import {
   formateraRegnr,
   formateraTal,
   formateraTelefon,
+  MAXLANGD,
 } from "@/lib/leadvalidering";
 import Faltfel from "./form/Faltfel";
 import SkickaKnapp from "./form/SkickaKnapp";
@@ -26,7 +27,12 @@ export default function SaljFormular({
     skickaLeadAction,
     TOM_LEADSTATE,
   );
-  const t0 = useRef(Date.now());
+  const t0 = useRef(0);
+  // Starttid för ifyllnadstiden (anti-spam). Sätts vid mount — Date.now() får
+  // inte anropas under render (react-hooks/purity).
+  useEffect(() => {
+    t0.current = Date.now();
+  }, []);
   const [v, setV] = useState({
     regnr: formateraRegnr(start.regnr),
     miltal: "",
@@ -110,6 +116,7 @@ export default function SaljFormular({
             onChange={upp("miltal", formateraTal)}
             className="field-input data"
             placeholder="t.ex. 12 500"
+            maxLength={MAXLANGD.tal}
             aria-invalid={!!state.fel.miltal}
           />
           <Faltfel meddelande={state.fel.miltal} />
@@ -127,7 +134,10 @@ export default function SaljFormular({
             onChange={upp("pris", formateraTal)}
             className="field-input data"
             placeholder="185 000"
+            maxLength={MAXLANGD.tal}
+            aria-invalid={!!state.fel.pris}
           />
+          <Faltfel meddelande={state.fel.pris} />
         </div>
 
         <div>
@@ -142,6 +152,7 @@ export default function SaljFormular({
             onChange={upp("telefon", formateraTelefon)}
             className="field-input data"
             placeholder="073-302 90 19"
+            maxLength={MAXLANGD.telefon}
             required
             aria-invalid={!!state.fel.telefon}
           />
@@ -159,7 +170,10 @@ export default function SaljFormular({
             onChange={upp("namn")}
             className="field-input"
             placeholder="Ditt namn"
+            maxLength={MAXLANGD.namn}
+            aria-invalid={!!state.fel.namn}
           />
+          <Faltfel meddelande={state.fel.namn} />
         </div>
 
         <div>
@@ -174,6 +188,7 @@ export default function SaljFormular({
             onChange={upp("epost")}
             className="field-input"
             placeholder="Din e-post"
+            maxLength={MAXLANGD.epost}
             aria-invalid={!!state.fel.epost}
           />
           <Faltfel meddelande={state.fel.epost} />
@@ -191,7 +206,10 @@ export default function SaljFormular({
             onChange={upp("meddelande")}
             className="field-input min-h-[88px] resize-y"
             placeholder="Berätta gärna om skick, utrustning och servicehistorik…"
+            maxLength={MAXLANGD.fritext}
+            aria-invalid={!!state.fel.meddelande}
           />
+          <Faltfel meddelande={state.fel.meddelande} />
         </div>
 
         <Bildvaljare {...bild} />

@@ -1,6 +1,7 @@
 import SiteHeader from "@/app/components/SiteHeader";
 import SiteFooter from "@/app/components/SiteFooter";
 import SaljFormular from "@/app/components/SaljFormular";
+import { MAXLANGD } from "@/lib/leadvalidering";
 
 export const metadata = {
   title: "Sälj din bil i Helsingborg — kostnadsfri värdering",
@@ -10,14 +11,20 @@ export const metadata = {
 };
 
 /**
+ * Första värdet av en query-param, längdbegränsat. Upprepade parametrar
+ * (`?reg=a&reg=b`) kommer som array — utan detta kraschade sidan.
+ */
+function param(v: string | string[] | undefined, max: number): string {
+  return (Array.isArray(v) ? v[0] : v)?.slice(0, max) ?? "";
+}
+
+/**
  * Sälj din bil till oss. Hero-flikens reg.nr-fält skickar hit (?reg=&pris=&tel=)
  * och förifyller formuläret. Leads går som strukturerat mejl (M2).
  */
 export default async function SaljDinBil({
   searchParams,
-}: {
-  searchParams: Promise<{ reg?: string; pris?: string; tel?: string }>;
-}) {
+}: PageProps<"/salj-din-bil">) {
   const sp = await searchParams;
 
   return (
@@ -38,9 +45,9 @@ export default async function SaljDinBil({
 
           <SaljFormular
             start={{
-              regnr: sp.reg ?? "",
-              pris: sp.pris ?? "",
-              telefon: sp.tel ?? "",
+              regnr: param(sp.reg, MAXLANGD.regnr),
+              pris: param(sp.pris, MAXLANGD.tal),
+              telefon: param(sp.tel, MAXLANGD.telefon),
             }}
           />
         </div>

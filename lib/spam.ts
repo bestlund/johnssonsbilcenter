@@ -1,18 +1,24 @@
+import "server-only";
+import { skapaBegransare } from "./ratelimit";
+
 /**
- * Best-effort spam-skydd för lead-formulären (M2). Två lager utöver honeypot:
+ * Best-effort spam-skydd för lead-formulären (M2), utöver honeypot:
  *  1. Min-ifyllnadstid — bots skickar direkt; människor tar sekunder.
- *  2. In-memory per-IP rate-limit — fångar uppenbara flooder på en varm instans.
- *
- * OBS: Map:en lever i modulscope = per serverinstans. På Vercel är den inte
- * durabel över cold starts / horisontell skalning. Uppgradera till Upstash Redis
- * om spam blir ett verkligt problem. Här räcker det för trafiknivån.
+ *  2. Rate limits per serverinstans (se lib/ratelimit.ts för begränsningarna):
+ *     a) alla försök per IP — räknas FÖRE parsning och bildhantering, så att en
+ *        flod inte kan bränna CPU. Generöst, så en kund som rättar fel klarar sig.
+ *     b) giltiga inskick per IP — samma gräns som tidigare.
+ *     c) globalt mejltak — skyddar Resend-kvoten mot distribuerad spam (många
+ *        IP:n som var för sig håller sig under b).
  */
 
 const MIN_IFYLLNAD_MS = 1500;
-const FONSTER_MS = 10 * 60 * 1000; // 10 min
-const MAX_PER_FONSTER = 5;
+const TIO_MIN = 10 * 60 * 1000;
+const EN_TIMME = 60 * 60 * 1000;
 
-const traffar = new Map<string, number[]>();
+const forsok = skapaBegransare({ fonsterMs: TIO_MIN, max: 20 });
+const inskick = skapaBegransare({ fonsterMs: TIO_MIN, max: 5 });
+const mejl = skapaBegransare({ fonsterMs: EN_TIMME, max: 30, maxNycklar: 1 });
 
 /**
  * Sant om formuläret fylldes i misstänkt snabbt. Endast när klienten satte `dt`
@@ -25,15 +31,17 @@ export function forSnabb(dt: FormDataEntryValue | null): boolean {
   return Number.isFinite(n) && n < MIN_IFYLLNAD_MS;
 }
 
-/** Registrerar en (giltig) inskickning och returnerar true om IP:t är över gränsen. */
-export function rateLimitad(ip: string): boolean {
-  const nu = Date.now();
-  const lista = (traffar.get(ip) ?? []).filter((t) => nu - t < FONSTER_MS);
-  if (lista.length >= MAX_PER_FONSTER) {
-    traffar.set(ip, lista);
-    return true;
-  }
-  lista.push(nu);
-  traffar.set(ip, lista);
-  return false;
+/** (a) Registrerar ett försök och returnerar true om IP:t är över gränsen. */
+export function forsokBegransat(ip: string): boolean {
+  return forsok(ip);
+}
+
+/** (b) Registrerar en giltig inskickning och returnerar true om IP:t är över gränsen. */
+export function inskickBegransat(ip: string): boolean {
+  return inskick(ip);
+}
+
+/** (c) Registrerar ett mejl och returnerar true om instansens tak är nått. */
+export function mejltakNatt(): boolean {
+  return mejl("alla");
 }
