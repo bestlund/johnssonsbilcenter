@@ -86,7 +86,7 @@ export default function StruktureradData({
     "@id": `${SITE_URL}/#foretag`,
     name: FORETAG.namn,
     url: SITE_URL,
-    image: `${SITE_URL}/bilder/og-delningsbild.png`,
+    image: `${SITE_URL}/bilder/og-delningsbild.jpg`,
     logo: `${SITE_URL}/bilder/logo-johnsson-bilcenter-vit.webp`,
     telephone: FORETAG.telefon,
     email: FORETAG.epost,

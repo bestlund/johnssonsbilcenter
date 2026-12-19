@@ -1,12 +1,19 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { skickaLeadAction } from "@/app/actions/leads";
 import { TOM_LEADSTATE } from "@/lib/leadstate";
 import {
   formateraRegnr,
   formateraTal,
   formateraTelefon,
+  MAXLANGD,
 } from "@/lib/leadvalidering";
 import Faltfel from "./form/Faltfel";
 import SkickaKnapp from "./form/SkickaKnapp";
@@ -18,13 +25,20 @@ export default function FormedlingFormular() {
     skickaLeadAction,
     TOM_LEADSTATE,
   );
-  const start = useRef(Date.now());
+  const start = useRef(0);
+  // Starttid för ifyllnadstiden (anti-spam). Sätts vid mount — Date.now() får
+  // inte anropas under render (react-hooks/purity).
+  useEffect(() => {
+    start.current = Date.now();
+  }, []);
   const bild = useBildvaljare();
   const skicka = async (fd: FormData) => {
     // komprimerar + strippar EXIF + bifogar; false = för stora, felet visas i UI
     if (!(await bild.bifogaTill(fd))) return;
     fd.set("dt", String(Date.now() - start.current));
-    return action(fd);
+    // Efter en await har vi lämnat formulärets transition → starta en ny,
+    // annars varnar React och `pending` uppdateras inte.
+    startTransition(() => action(fd));
   };
   const [v, setV] = useState({
     regnr: "",
@@ -99,6 +113,7 @@ export default function FormedlingFormular() {
             onChange={upp("miltal", formateraTal)}
             className="field-input data"
             placeholder="t.ex. 12 500"
+            maxLength={MAXLANGD.tal}
             required
             aria-invalid={!!state.fel.miltal}
           />
@@ -117,6 +132,7 @@ export default function FormedlingFormular() {
             onChange={upp("telefon", formateraTelefon)}
             className="field-input data"
             placeholder="073-302 90 19"
+            maxLength={MAXLANGD.telefon}
             required
             aria-invalid={!!state.fel.telefon}
           />
@@ -135,6 +151,7 @@ export default function FormedlingFormular() {
             onChange={upp("epost")}
             className="field-input"
             placeholder="Din e-post"
+            maxLength={MAXLANGD.epost}
             aria-invalid={!!state.fel.epost}
           />
           <Faltfel meddelande={state.fel.epost} />
@@ -152,7 +169,10 @@ export default function FormedlingFormular() {
             onChange={upp("meddelande")}
             className="field-input min-h-[88px] resize-y"
             placeholder="Berätta gärna om skick, utrustning och servicehistorik…"
+            maxLength={MAXLANGD.fritext}
+            aria-invalid={!!state.fel.meddelande}
           />
+          <Faltfel meddelande={state.fel.meddelande} />
         </div>
 
         <Bildvaljare {...bild} />

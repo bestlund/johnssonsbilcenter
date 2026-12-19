@@ -1,0 +1,52 @@
+# Dependabot — veckovisa beroende-PR:er (versionsuppdateringar).
+#
+# Säkerhetsuppdateringar styrs INTE av den här filen utan slås på i GitHub:
+# Settings → Code security → "Dependabot alerts" + "Dependabot security updates".
+# De kommer då som egna PR:er direkt när en advisory publiceras, oavsett schemat
+# nedan.
+#
+# Grupperna håller nere PR-bruset: minor/patch samlas, medan major-versioner
+# (t.ex. Next 17, React 20) alltid kommer som egna PR:er så att de kan testas
+# för sig. Ett paket hamnar i den FÖRSTA grupp det matchar.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Stockholm"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"
+      prefix-development: "deps-dev"
+    groups:
+      # Next och dess ESLint-config ska alltid ha samma version.
+      next:
+        patterns:
+          - "next"
+          - "eslint-config-next"
+          - "@next/*"
+        update-types:
+          - "minor"
+          - "patch"
+      react:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+        update-types:
+          - "minor"
+          - "patch"
+      produktion:
+        dependency-type: "production"
+        update-types:
+          - "minor"
+          - "patch"
+      utveckling:
+        dependency-type: "development"
+        update-types:
+          - "minor"
+          - "patch"

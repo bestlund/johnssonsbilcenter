@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     description: FORETAG.beskrivning,
     images: [
       {
-        url: "/bilder/og-delningsbild.png",
+        url: "/bilder/og-delningsbild.jpg",
         width: 1200,
         height: 630,
         alt: "Johnsson Bilcenter — bilhandlare i Helsingborg",
@@ -46,7 +46,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Begagnade bilar i Helsingborg | Johnsson Bilcenter",
     description: FORETAG.beskrivning,
-    images: ["/bilder/og-delningsbild.png"],
+    images: ["/bilder/og-delningsbild.jpg"],
   },
 };
 

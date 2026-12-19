@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import SiteHeader from "@/app/components/SiteHeader";
 import SiteFooter from "@/app/components/SiteFooter";
 import { FORETAG } from "@/lib/site";
-import { bildUrl, formatTal, hamtaFordon } from "@/lib/nextlease";
+import {
+  arNextleaseUid,
+  bildUrl,
+  formatTal,
+  hamtaFordon,
+} from "@/lib/nextlease";
 import NextleaseFrame from "../NextleaseFrame";
 
 /**
@@ -10,11 +16,14 @@ import NextleaseFrame from "../NextleaseFrame";
  * uid:t ligger i PATHEN — hashen når aldrig servern, så delade länkar (Discord,
  * Messenger, sms) fick bara sajtens standardbild. Här sätts bilens titel, pris
  * och foto som Open Graph. Såld/okänd bil → layoutens standardmetadata.
+ * Ogiltigt uid (inte ett Nextlease-UUID) → 404, så att canonical, OG-URL och
+ * iframens hash aldrig byggs av godtycklig input.
  */
 export async function generateMetadata({
   params,
 }: PageProps<"/objekt/[uid]">): Promise<Metadata> {
   const { uid } = await params;
+  if (!arNextleaseUid(uid)) notFound();
   const f = await hamtaFordon(uid);
   if (!f) return { title: "Bil i lager", robots: { index: false } };
 
@@ -66,6 +75,7 @@ export default async function ObjektBilPage({
   params,
 }: PageProps<"/objekt/[uid]">) {
   const { uid } = await params;
+  if (!arNextleaseUid(uid)) notFound();
   return (
     <>
       <SiteHeader />

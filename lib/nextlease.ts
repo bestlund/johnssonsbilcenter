@@ -36,11 +36,20 @@ type Svar = {
   items: Fordon[];
 };
 
+/**
+ * Nextleases ID:n (dealer och fordon) är UUID:n — verifierat mot export-API:t
+ * (2026-11). ID:n från URL/env hamnar i API-anrop, canonical och iframens
+ * hash, så allt annat avvisas. Byter Nextlease format: justera här.
+ */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const arNextleaseUid = (v: string) => UUID.test(v);
+
 // Egen publiceringskonfig för nya sajten (skild från Framer-sajtens UID), så att
 // Simons stilinställningar för utvecklingssajten inte påverkar live-sajten.
-export const DEALER_UID =
-  process.env.NEXT_PUBLIC_NEXTLEASE_UID ??
-  "1fb18af2-7317-4074-811d-e3eef824a073";
+const DEALER_UID_ENV = process.env.NEXT_PUBLIC_NEXTLEASE_UID ?? "";
+export const DEALER_UID = arNextleaseUid(DEALER_UID_ENV)
+  ? DEALER_UID_ENV
+  : "1fb18af2-7317-4074-811d-e3eef824a073";
 
 type HamtResultat = { fordon: Fordon[]; totalt: number };
 
@@ -68,8 +77,9 @@ export async function hamtaAllaFordon(): Promise<HamtResultat> {
   return hamtaAlla();
 }
 
-/** En bil ur lagret — för delningsmetadata på /objekt/[uid]. null om såld/okänd. */
+/** En bil ur lagret — för delningsmetadata på /objekt/[uid]. null om såld/okänd/ogiltig. */
 export async function hamtaFordon(uid: string): Promise<Fordon | null> {
+  if (!arNextleaseUid(uid)) return null;
   const { fordon } = await hamtaAlla();
   return fordon.find((f) => f.uid === uid) ?? null;
 }

@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { skickaLeadAction } from "@/app/actions/leads";
 import { TOM_LEADSTATE } from "@/lib/leadstate";
-import { formateraTelefon } from "@/lib/leadvalidering";
+import { formateraTelefon, MAXLANGD } from "@/lib/leadvalidering";
 import Faltfel from "./form/Faltfel";
 import SkickaKnapp from "./form/SkickaKnapp";
 
@@ -13,7 +13,12 @@ export default function Kontaktformular() {
     skickaLeadAction,
     TOM_LEADSTATE,
   );
-  const start = useRef(Date.now());
+  const start = useRef(0);
+  // Starttid för ifyllnadstiden (anti-spam). Sätts vid mount — Date.now() får
+  // inte anropas under render (react-hooks/purity).
+  useEffect(() => {
+    start.current = Date.now();
+  }, []);
   // Sätter ifyllnadstiden (dt) på FormData innan action körs (anti-spam).
   const skicka = (fd: FormData) => {
     fd.set("dt", String(Date.now() - start.current));
@@ -72,6 +77,7 @@ export default function Kontaktformular() {
             onChange={upp("fornamn")}
             className="field-input"
             placeholder="Ditt förnamn"
+            maxLength={MAXLANGD.namn}
             required
             aria-invalid={!!state.fel.fornamn}
           />
@@ -90,6 +96,7 @@ export default function Kontaktformular() {
             onChange={upp("telefon", formateraTelefon)}
             className="field-input data"
             placeholder="073-302 90 19"
+            maxLength={MAXLANGD.telefon}
             required
             aria-invalid={!!state.fel.telefon}
           />
@@ -108,6 +115,7 @@ export default function Kontaktformular() {
             onChange={upp("epost")}
             className="field-input"
             placeholder="Din e-post"
+            maxLength={MAXLANGD.epost}
             required
             aria-invalid={!!state.fel.epost}
           />
@@ -126,6 +134,7 @@ export default function Kontaktformular() {
             onChange={upp("arende")}
             className="field-input"
             placeholder="Beskriv ditt ärende här"
+            maxLength={MAXLANGD.fritext}
             required
             aria-invalid={!!state.fel.arende}
           />

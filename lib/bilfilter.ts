@@ -221,10 +221,23 @@ export function sortera(bilar: Fordon[], s: Sortering): Fordon[] {
 
 type Params = Record<string, string | string[] | undefined>;
 
+// Tak för URL-input: filtret skickas vidare till klienten som prop, så en
+// handskriven jätte-URL ska inte kunna blåsa upp sidan. Gott om marginal mot
+// verkliga värden (märken/drivmedel är korta, lagret är ~50 bilar).
+const MAX_TEXT = 100;
+const MAX_VAL = 20;
+const MAX_SIFFROR = 10;
+
 const lista = (v: string | string[] | undefined): string[] =>
-  v == null ? [] : Array.isArray(v) ? v : v.split(",").filter(Boolean);
+  (v == null ? [] : Array.isArray(v) ? v : v.split(","))
+    .filter(Boolean)
+    .slice(0, MAX_VAL)
+    .map((s) => s.slice(0, MAX_TEXT));
 const text = (v: string | string[] | undefined): string =>
-  v == null ? "" : Array.isArray(v) ? (v[0] ?? "") : v;
+  (v == null ? "" : Array.isArray(v) ? (v[0] ?? "") : v).slice(0, MAX_TEXT);
+// Intervall är heltal — samma tvätt som UI:t gör (BilarBrowse).
+const siffror = (v: string | string[] | undefined): string =>
+  text(v).replace(/\D/g, "").slice(0, MAX_SIFFROR);
 
 /** URL-query → Filter (för hero-deep-links och delbara/tillbaka-URL:er). */
 export function filterFranParams(params: Params): Filter {
@@ -234,12 +247,12 @@ export function filterFranParams(params: Params): Filter {
     bodyType: lista(params.biltyp),
     fuelType: lista(params.drivmedel),
     gearBoxType: lista(params.vaxellada),
-    prisMin: text(params.prismin),
-    prisMax: text(params.prismax),
-    milMin: text(params.milmin),
-    milMax: text(params.milmax),
-    arMin: text(params.armin),
-    arMax: text(params.armax),
+    prisMin: siffror(params.prismin),
+    prisMax: siffror(params.prismax),
+    milMin: siffror(params.milmin),
+    milMax: siffror(params.milmax),
+    arMin: siffror(params.armin),
+    arMax: siffror(params.armax),
   };
 }
 

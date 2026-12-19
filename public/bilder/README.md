@@ -30,11 +30,11 @@ optimerade till WebP (max 1920px bredd, kvalitet 82).
 ## Ikoner & metadata (behållna i originalformat för kompatibilitet)
 | Fil | Mått | Innehåll |
 |---|---|---|
-| `og-delningsbild.png` | — | OG-bild för delning (PNG — WebP stöds dåligt av sociala plattformar) |
+| `og-delningsbild.jpg` | 1200×630 | OG-bild för delning: showroom-foto + vit logga (JPEG — WebP stöds dåligt av sociala plattformar) |
 | `apple-touch-icon-180.png` | 180×180 | App-ikon |
 | `ikon-64-a.png`, `ikon-64-b.png` | 64×64 | Favicon-varianter |
 | `ikon-pil-hoger.svg`, `ikon-pil-vanster.svg` | 40×40 | Chevron-pilar, vit stroke |
 
 ## Kvar att göra
-- Koppla `og-delningsbild.png` + favicons till `metadata` i `app/layout.tsx`
+- Koppla `og-delningsbild.jpg` + favicons till `metadata` i `app/layout.tsx`
 - `tjanst-finansiering.webp` (593K) är fortfarande den tyngsta — kan beskäras
